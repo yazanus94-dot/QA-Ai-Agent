@@ -17,6 +17,7 @@ MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 
 REQUEST_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "600"))
 CONTEXT_SIZE = int(os.getenv("OLLAMA_CONTEXT_SIZE", "8192"))
+MAX_REQUIREMENT_CHARS = int(os.getenv("MAX_REQUIREMENT_CHARS", "12000"))
 
 
 # =========================================================
@@ -232,6 +233,13 @@ def generate_test_cases(user_story):
     if not user_story or not user_story.strip():
         raise ValueError("Please enter a user story.")
 
+    if len(user_story) > MAX_REQUIREMENT_CHARS:
+        raise ValueError(
+            f"User story is too long ({len(user_story)} characters). "
+            f"The limit is {MAX_REQUIREMENT_CHARS}; shorten it or raise "
+            "MAX_REQUIREMENT_CHARS."
+        )
+
     # Batch 1: Positive, Negative and Boundary
     batch_one_instructions = """
 1. Positive: exactly 4 test cases.
@@ -303,8 +311,8 @@ Total: 6 test cases.
         ) from error
 
     except requests.exceptions.HTTPError as error:
-        details = error.response.text[:1000] if error.response is not None else "No server details available."
-        raise RuntimeError(f"Ollama HTTP error: {error}. Details: {details}") from error
+        status = error.response.status_code if error.response is not None else "unknown"
+        raise RuntimeError(f"Ollama returned HTTP {status}.") from error
 
     except requests.exceptions.RequestException as error:
         raise RuntimeError(f"Could not connect to Ollama: {error}") from error

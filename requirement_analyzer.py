@@ -19,6 +19,8 @@ REQUEST_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "600"))
 ANALYSIS_TOKENS = int(os.getenv("OLLAMA_ANALYSIS_TOKENS", "2200"))
 CLARIFICATION_TOKENS = int(os.getenv("OLLAMA_CLARIFICATION_TOKENS", "2200"))
 CONTEXT_SIZE = int(os.getenv("OLLAMA_CONTEXT_SIZE", "4096"))
+MAX_REQUIREMENT_CHARS = int(os.getenv("MAX_REQUIREMENT_CHARS", "12000"))
+MAX_CLARIFICATION_CHARS = int(os.getenv("MAX_CLARIFICATION_CHARS", "6000"))
 
 
 # ---------------------------------------------------------
@@ -83,12 +85,8 @@ def call_ollama(prompt: str, num_predict: int = ANALYSIS_TOKENS) -> dict:
         ) from error
 
     except requests.exceptions.HTTPError as error:
-        response_text = ""
-
-        if error.response is not None:
-            response_text = error.response.text[:500]
-
-        raise RuntimeError(f"Ollama HTTP error: {error}. {response_text}") from error
+        status = error.response.status_code if error.response is not None else "unknown"
+        raise RuntimeError(f"Ollama returned HTTP {status}.") from error
 
     except requests.exceptions.RequestException as error:
         raise RuntimeError(
@@ -349,6 +347,13 @@ def analyze_requirement(user_story: str) -> dict:
     if not user_story:
         raise ValueError("Please enter a user story or requirement.")
 
+    if len(user_story) > MAX_REQUIREMENT_CHARS:
+        raise ValueError(
+            f"User story is too long ({len(user_story)} characters). "
+            f"The limit is {MAX_REQUIREMENT_CHARS}; shorten it or raise "
+            "MAX_REQUIREMENT_CHARS."
+        )
+
     prompt = f"""
 You are a Senior QA Lead with expertise in enterprise,
 retail, e-commerce, payments and omnichannel applications.
@@ -538,6 +543,17 @@ def analyze_clarification(
 
     if not ba_response:
         raise ValueError("Please enter the BA/PO clarification response.")
+
+    if len(user_story) > MAX_REQUIREMENT_CHARS:
+        raise ValueError(
+            f"User story is too long ({len(user_story)} characters). The limit is {MAX_REQUIREMENT_CHARS}."
+        )
+
+    if len(ba_response) > MAX_CLARIFICATION_CHARS:
+        raise ValueError(
+            f"Clarification response is too long ({len(ba_response)} characters). "
+            f"The limit is {MAX_CLARIFICATION_CHARS}."
+        )
 
     if not isinstance(initial_analysis, dict):
         initial_analysis = {}

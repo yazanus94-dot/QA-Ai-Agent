@@ -39,3 +39,12 @@ jobs:
 
       - name: Test
         run: pytest -q
+
+      - name: Streamlit startup smoke test
+        run: |
+          streamlit run app.py --server.headless true --server.port 8599 \
+            --browser.gatherUsageStats false &
+          APP_PID=$!
+          sleep 8
+          curl --fail http://localhost:8599/_stcore/health
+          kill $APP_PID || true

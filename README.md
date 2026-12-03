@@ -108,14 +108,18 @@ pytest -q
 ruff check .
 ```
 
-The tests are deterministic and do not call Ollama or the network. GitHub
-Actions runs lint and tests on Python 3.11 and 3.12.
+The tests are deterministic and do not call Ollama or the network. They cover
+the pure normalisation helpers plus mocked failures: timeouts, HTTP errors,
+empty responses, malformed JSON, truncated output, missing `test_cases`, and
+oversized inputs. GitHub Actions runs lint, tests, and a Streamlit startup
+health check on Python 3.11 and 3.12.
 
 Verified in this environment:
 
 ```text
-pytest: 14 passed
+pytest: 27 passed
 ruff:   All checks passed
+Streamlit headless startup: HTTP 200
 live Ollama call: {"ok": true}
 test-case generation with llama3:latest: 17 cases
 ```
@@ -130,7 +134,11 @@ every model produces the same result.
   confirmed business rules.
 - Small local models can return malformed/incomplete JSON; the app reports an
   error rather than silently inventing cases.
-- Long requirements can exceed token/context limits; the app surfaces this.
+- Inputs are capped (`MAX_REQUIREMENT_CHARS`, `MAX_CLARIFICATION_CHARS`) to
+  reduce context/token failures; the app returns a clear validation error
+  instead of truncating silently.
+- HTTP errors are reported by status code only; response bodies are not echoed,
+  so local server text is not exposed in the UI.
 - No authentication, multi-user persistence, or production hardening.
 - Only Ollama is supported; no OpenAI/Anthropic/cloud providers.
 - Not validated for confidential or production-sensitive data.
