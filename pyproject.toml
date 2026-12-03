@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-ai-agent"
+version = "0.1.0"
+description = "Local-LLM QA assistant for requirement analysis, clarification, and test-case generation"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [
+    { name = "Megha R Patange" },
+    { name = "Yazan Aljabari" },
+]
+dependencies = [
+    "streamlit>=1.36",
+    "requests>=2.31",
+    "pandas>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.urls]
+Repository = "https://github.com/yazanus94-dot/QA-Ai-Agent"
+Upstream = "https://github.com/kalpmegha5-dev/qa-ai-agent"
+
+[tool.setuptools]
+py-modules = ["agent", "app", "requirement_analyzer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
