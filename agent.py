@@ -50,28 +50,43 @@ def normalise_steps(value):
     return ["Execute the described test scenario."]
 
 
+VALID_CATEGORIES = frozenset({"Positive", "Negative", "Boundary", "Edge Case", "Regression"})
+UNCATEGORIZED = "Uncategorized"
+
+CATEGORY_ALIASES = {
+    "positive": "Positive",
+    "positive testing": "Positive",
+    "happy path": "Positive",
+    "negative": "Negative",
+    "negative testing": "Negative",
+    "boundary": "Boundary",
+    "boundary value": "Boundary",
+    "boundary testing": "Boundary",
+    "edge": "Edge Case",
+    "edge case": "Edge Case",
+    "edgecase": "Edge Case",
+    "edge cases": "Edge Case",
+    "regression": "Regression",
+    "regression testing": "Regression",
+    "uncategorized": UNCATEGORIZED,
+}
+
+
 def normalise_category(category):
-    category = clean_text(category, "").lower().strip()
-    category = re.sub(r"[_-]+", " ", category)
-    category = re.sub(r"\s+", " ", category)
+    """Return a canonical test category, never guessing a valid one.
 
-    aliases = {
-        "positive": "Positive",
-        "positive testing": "Positive",
-        "happy path": "Positive",
-        "negative": "Negative",
-        "negative testing": "Negative",
-        "boundary": "Boundary",
-        "boundary value": "Boundary",
-        "boundary testing": "Boundary",
-        "edge": "Edge Case",
-        "edge case": "Edge Case",
-        "edge cases": "Edge Case",
-        "regression": "Regression",
-        "regression testing": "Regression",
-    }
+    Unknown, empty, missing, or unsupported values are returned as
+    ``Uncategorized`` so malformed model output cannot silently inflate the
+    Positive bucket.
+    """
+    normalised = clean_text(category, "").lower().strip()
+    normalised = re.sub(r"[_-]+", " ", normalised)
+    normalised = re.sub(r"\s+", " ", normalised)
 
-    return aliases.get(category, "Positive")
+    if not normalised:
+        return UNCATEGORIZED
+
+    return CATEGORY_ALIASES.get(normalised, UNCATEGORIZED)
 
 
 def normalise_priority(priority):

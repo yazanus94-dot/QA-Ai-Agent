@@ -111,22 +111,23 @@ ruff check .
 The tests are deterministic and do not call Ollama or the network. They cover
 the pure normalisation helpers plus mocked failures: timeouts, HTTP errors,
 empty responses, malformed JSON, truncated output, missing `test_cases`, and
-oversized inputs. GitHub Actions runs lint, tests, and a Streamlit startup
-health check on Python 3.11 and 3.12.
+oversized inputs. Unknown, empty, or malformed categories are mapped to
+**Uncategorized** — never silently to Positive. GitHub Actions runs lint,
+tests, a compile check, and a Streamlit startup health check on Python 3.11
+and 3.12.
 
-Verified in this environment:
+Verified on this branch (Python 3.12, Windows, Chrome-independent):
 
 ```text
-pytest: 27 passed
+pytest: 54 passed
 ruff:   All checks passed
+python -m compileall: passed
 Streamlit headless startup: HTTP 200
-live Ollama call: {"ok": true}
-test-case generation with llama3:latest: 17 cases
 ```
 
-The default `qwen2.5:3b` was **not installed** in the verification environment,
-so the live generation check used `llama3:latest`. This is not a claim that
-every model produces the same result.
+A live Ollama generation check (`llama3:latest`, 17 cases) was performed during
+the earlier upstream extraction; it is not re-run by CI, which never requires a
+live Ollama server.
 
 ## Limitations
 

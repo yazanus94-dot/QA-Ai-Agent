@@ -1,6 +1,8 @@
 import pytest
 
 from agent import (
+    UNCATEGORIZED,
+    VALID_CATEGORIES,
     clean_text,
     generate_test_cases,
     normalise_category,
@@ -16,11 +18,58 @@ def test_clean_text_handles_empty_and_non_string_values():
     assert clean_text(42) == "42"
 
 
-def test_normalise_category_accepts_aliases():
-    assert normalise_category("happy path") == "Positive"
-    assert normalise_category("negative_testing") == "Negative"
-    assert normalise_category("edge cases") == "Edge Case"
-    assert normalise_category("unknown") == "Positive"
+@pytest.mark.parametrize("category", sorted(VALID_CATEGORIES))
+def test_normalise_category_preserves_valid_categories(category):
+    assert normalise_category(category) == category
+    assert normalise_category(category.lower()) == category
+    assert normalise_category(f"  {category.upper()}  ") == category
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("happy path", "Positive"),
+        ("positive testing", "Positive"),
+        ("negative_testing", "Negative"),
+        ("negative-testing", "Negative"),
+        ("BOUNDARY TESTING", "Boundary"),
+        ("edge cases", "Edge Case"),
+        ("edge-case", "Edge Case"),
+        ("regression_testing", "Regression"),
+        ("Uncategorized", UNCATEGORIZED),
+    ],
+)
+def test_normalise_category_accepts_aliases(raw, expected):
+    assert normalise_category(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "unknown",
+        "not a category",
+        "critical",
+        "Positive!!!",
+        "",
+        "   ",
+        None,
+        42,
+        3.14,
+        True,
+        object(),
+        ["Positive"],
+        {"category": "Positive"},
+    ],
+)
+def test_normalise_category_never_maps_unknown_values_to_positive(raw):
+    assert normalise_category(raw) == UNCATEGORIZED
+
+
+def test_normalise_test_case_marks_unknown_category_as_uncategorized():
+    case = normalise_test_case({"scenario": "An odd model response", "category": "mystery"}, 1)
+
+    assert case["category"] == UNCATEGORIZED
+    assert case["category"] != "Positive"
 
 
 def test_normalise_priority_maps_common_values():
